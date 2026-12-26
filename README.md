@@ -6,7 +6,7 @@ Counts the vehicles waiting in each lane of a road from video, and gives the gre
 
 <sub>Screenshots show the included demo data.</sub>
 
-**Contents:** [Features](#features) · [Architecture](#architecture) · [Signal control](#signal-control) · [Getting started](#getting-started) · [Docker](#docker) · [API](#api) · [Project structure](#project-structure) · [Limitations](#limitations)
+**Contents:** [Features](#features) · [Architecture](#architecture) · [Signal control](#signal-control) · [Getting started](#getting-started) · [Docker](#docker) · [Deployment](#deployment) · [API](#api) · [Project structure](#project-structure) · [Limitations](#limitations)
 
 ## Features
 
@@ -232,6 +232,26 @@ docker compose exec backend npm run create-user
 ```
 
 The dashboard is at <http://localhost> and the API at <http://localhost:5000>. The AI container plays a generated video with simulated vehicles.
+
+## Deployment
+
+The dashboard runs on Vercel, the API on Render and the database on MongoDB Atlas. The AI pipeline runs on the computer that has the video or camera.
+
+| Where | Setting | Value |
+|---|---|---|
+| Vercel | Root directory | `frontend` |
+| Vercel | `VITE_API_URL` | `https://<your-api>.onrender.com/api` |
+| Render | Root directory | `backend` |
+| Render | Build and start command | `npm ci` and `npm start` |
+| Render | Health check path | leave empty, because `/api/health` returns `503` without a database |
+| Render | `MONGODB_URI` | Atlas connection string |
+| Render | `JWT_SECRET`, `AI_API_KEY` | Two different random values |
+| Render | `CORS_ORIGINS` | Address of the dashboard, without a slash at the end |
+| `ai/.env` | `BACKEND_URL`, `AI_API_KEY` | `https://<your-api>.onrender.com` and the same key as on Render |
+
+Create a login by running `npm run create-user` on your computer with `MONGODB_URI` set to the Atlas connection string.
+
+A free Render service sleeps after 15 minutes without requests and needs about a minute to start. To keep it awake, let an uptime monitor request `/api/health` every 10 minutes, or use a paid instance.
 
 ## API
 

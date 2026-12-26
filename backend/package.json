@@ -4,6 +4,9 @@
   "description": "REST API for Smart Traffic Management System",
   "main": "server.js",
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0 <25"
+  },
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js",

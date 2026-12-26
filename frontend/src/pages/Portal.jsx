@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { STARTING } from '../components/Loading';
 import RoadView from '../components/RoadView';
 import usePolling from '../hooks/usePolling';
+import useSlow from '../hooks/useSlow';
 import apiService from '../services/api';
 
 const EXAMPLE = [
@@ -17,14 +19,16 @@ const STEPS = [
   ['Report', 'Counts and signal phases are stored in MongoDB and appear on the dashboard within seconds.'],
 ];
 
-function statusText({ data, error }) {
+function statusText({ data, error }, slow) {
   if (error) return ['bad', 'Backend is not answering'];
-  if (!data) return ['', 'Checking the backend…'];
+  if (!data) return ['', slow ? STARTING : 'Checking the backend…'];
   return data.status === 'ok' ? ['ok', 'Backend and database are running'] : ['bad', 'Database is not connected'];
 }
 
 export default function Portal() {
-  const [tone, text] = statusText(usePolling(apiService.healthCheck, 5000));
+  const health = usePolling(apiService.healthCheck, 5000);
+  const slow = useSlow(!health.data && !health.error);
+  const [tone, text] = statusText(health, slow);
 
   return (
     <div className="portal">

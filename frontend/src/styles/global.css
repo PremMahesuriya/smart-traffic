@@ -621,6 +621,11 @@ tfoot td {
   margin-top: 24px;
 }
 
+.form-note {
+  margin-top: 16px;
+  color: var(--ink-soft);
+}
+
 .form-error {
   margin-bottom: 16px;
   color: #a51f20;

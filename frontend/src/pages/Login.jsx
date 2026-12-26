@@ -1,5 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { STARTING } from '../components/Loading';
+import useSlow from '../hooks/useSlow';
 import apiService from '../services/api';
 import { describeError } from '../utils/errors';
 
@@ -8,8 +10,14 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const slow = useSlow(submitting);
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Wakes a sleeping server while the operator is still typing
+  useEffect(() => {
+    apiService.healthCheck().catch(() => {});
+  }, []);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -35,6 +43,7 @@ export default function Login() {
         <input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         {error && <p className="form-error" role="alert">{error}</p>}
         <button type="submit" className="button" disabled={submitting}>{submitting ? 'Logging in…' : 'Log in'}</button>
+        {slow && <p className="form-note" role="status">{STARTING}</p>}
       </form>
       <p className="hint">Accounts are created on the server with “npm run create-user”.</p>
     </main>

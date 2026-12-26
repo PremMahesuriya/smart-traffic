@@ -1,3 +1,8 @@
+import useSlow from '../hooks/useSlow';
+
+export const STARTING = 'The server is starting. This can take about a minute.';
+
 export default function Loading() {
-  return <p className="loading" role="status">Loading…</p>;
+  const slow = useSlow(true);
+  return <p className="loading" role="status">{slow ? STARTING : 'Loading…'}</p>;
 }

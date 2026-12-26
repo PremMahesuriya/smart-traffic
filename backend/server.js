@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { connectDB } from './config/database.js';
+import { connectWithRetry } from './config/database.js';
 import { requestLogger, logger } from './utils/logger.js';
 import trafficRoutes from './routes/trafficRoutes.js';
 import signalRoutes from './routes/signalRoutes.js';
@@ -30,6 +30,9 @@ const CORS_ORIGINS = (
 )
   .split(',')
   .map((origin) => origin.trim());
+
+// Render forwards requests through a proxy; use the visitor's address for the login limit
+if (process.env.RENDER) app.set('trust proxy', 1);
 
 // Express Middleware
 app.use(cors({ origin: CORS_ORIGINS }));
@@ -63,16 +66,10 @@ app.use((err, req, res, next) => {
   res.status(status).json({ error: 'Internal Server Error' });
 });
 
-// Database connection and server initialization
-connectDB(MONGODB_URI)
-  .then(() => {
-    app.listen(PORT, () => {
-      logger.info(`REST API Server is running on port ${PORT}`);
-    });
-  })
-  .catch((err) => {
-    logger.error(`Server initialization failed: ${err.message}`);
-    process.exit(1);
-  });
+// Answer requests right away. Until MongoDB is connected, /api/health reports it and other routes return 503.
+app.listen(PORT, () => {
+  logger.info(`REST API Server is running on port ${PORT}`);
+});
+connectWithRetry(MONGODB_URI);
 
 export default app;

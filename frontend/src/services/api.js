@@ -4,9 +4,13 @@ import { clearSession, getToken, saveSession } from './session';
 // Define the Express backend REST API base URL using environment configs
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
+// The first answer may take long, because a free server sleeps while nobody uses it
+const STARTUP_TIMEOUT_MS = 90000;
+const NORMAL_TIMEOUT_MS = 10000;
+
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 5000, // 5s timeout
+  timeout: STARTUP_TIMEOUT_MS,
 });
 
 // Send the login token with every request
@@ -18,7 +22,10 @@ apiClient.interceptors.request.use((config) => {
 
 // An expired or invalid session goes back to the login page
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    apiClient.defaults.timeout = NORMAL_TIMEOUT_MS;
+    return response;
+  },
   (error) => {
     if (error.response?.status === 401 && !error.config.url.startsWith('/auth/')) {
       clearSession();
