@@ -12,7 +12,8 @@
     "start": "node server.js",
     "import": "node services/csvImporter.js",
     "seed": "node database/seed.js",
-    "create-user": "node scripts/createUser.js"
+    "create-user": "node scripts/createUser.js",
+    "create-test-user": "node scripts/createTestUser.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
