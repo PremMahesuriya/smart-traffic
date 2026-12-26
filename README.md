@@ -247,6 +247,7 @@ The dashboard runs on Vercel, the API on Render and the database on MongoDB Atla
 | Render | `MONGODB_URI` | Atlas connection string |
 | Render | `JWT_SECRET`, `AI_API_KEY` | Two different random values |
 | Render | `CORS_ORIGINS` | Address of the dashboard, without a slash at the end |
+| Render | `DEMO_FEED` | `true` shows simulated traffic while the AI pipeline is not sending |
 | `ai/.env` | `BACKEND_URL`, `AI_API_KEY` | `https://<your-api>.onrender.com` and the same key as on Render |
 
 Create a login by running `npm run create-user` on your computer with `MONGODB_URI` set to the Atlas connection string.

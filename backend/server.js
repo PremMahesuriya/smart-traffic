@@ -9,6 +9,7 @@ import internalRoutes from './routes/internalRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import { requireApiKey, requireLogin } from './middleware/auth.js';
 import { isDatabaseConnected, requireDatabase } from './middleware/database.js';
+import { keepDemoRunning } from './services/demoFeed.js';
 import { checkSecrets } from './config/security.js';
 
 dotenv.config();
@@ -52,8 +53,8 @@ app.get('/api/health', (req, res) => {
 
 // REST API Route mapping
 app.use('/api/auth', requireDatabase, authRoutes);
-app.use('/api/traffic', requireLogin, requireDatabase, trafficRoutes);
-app.use('/api/signals', requireLogin, requireDatabase, signalRoutes);
+app.use('/api/traffic', requireLogin, requireDatabase, keepDemoRunning, trafficRoutes);
+app.use('/api/signals', requireLogin, requireDatabase, keepDemoRunning, signalRoutes);
 app.use('/api/internal', requireApiKey, requireDatabase, internalRoutes);
 
 // Global error handling middleware
