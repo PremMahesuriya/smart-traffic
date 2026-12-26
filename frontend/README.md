@@ -31,13 +31,13 @@ Red, yellow and green are used only for signals and system state. Fonts are bund
 
 ## 2. API Integration
 
-Integrates with the Express REST API endpoints via the Axios library client ([services/api.js](file:///c:/Users/91942/OneDrive/Ta%CC%80i%20li%C3%AA%CC%A3u/Project-1/frontend/src/services/api.js)):
-- `/api/health` $\rightarrow$ System page and start page
-- `/api/traffic/current` $\rightarrow$ Live traffic metrics
-- `/api/traffic/history` $\rightarrow$ Line chart history
-- `/api/traffic/analytics` $\rightarrow$ General statistics and average counts
-- `/api/signals/current` $\rightarrow$ Active signal lights and timers
-- `/api/signals/history` $\rightarrow$ Signal transition tables
+Integrates with the Express REST API endpoints via the Axios library client ([services/api.js](src/services/api.js)):
+- `/api/health`: System page and start page
+- `/api/traffic/current`: Live traffic metrics
+- `/api/traffic/history`: Line chart history
+- `/api/traffic/analytics`: General statistics and average counts
+- `/api/signals/current`: Active signal lights and timers
+- `/api/signals/history`: Signal transition tables
 
 ---
 
