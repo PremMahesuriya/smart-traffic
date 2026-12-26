@@ -4,155 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="refresh" content="2; url=http://localhost:5173">
-  <title>Smart Traffic Management System — Portal Redirect</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-  
+  <title>Smart Traffic Management</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --primary: #0284c7;
-      --primary-hover: #0369a1;
-      --card-bg: rgba(30, 41, 59, 0.7);
-      --card-border: rgba(51, 65, 85, 0.8);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: var(--bg);
-      background-image: 
-        radial-gradient(circle at 10% 20%, rgba(2, 132, 199, 0.15) 0%, transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(168, 85, 247, 0.1) 0%, transparent 40%);
-      background-attachment: fixed;
-      color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem;
-      text-align: center;
-    }
-
-    .container {
-      max-width: 600px;
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      padding: 3rem 2rem;
-      border-radius: 24px;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
-    }
-
-    .badge {
-      display: inline-block;
-      background: rgba(2, 132, 199, 0.15);
-      border: 1px solid rgba(2, 132, 199, 0.3);
-      color: #38bdf8;
-      padding: 0.5rem 1rem;
-      border-radius: 9999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      margin-bottom: 1.5rem;
-    }
-
-    h1 {
-      font-family: 'Outfit', sans-serif;
-      font-size: 2.25rem;
-      font-weight: 800;
-      margin-bottom: 1rem;
-      background: linear-gradient(135deg, #ffffff 40%, #94a3b8 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .subtitle {
-      font-size: 1rem;
-      color: var(--text-muted);
-      margin-bottom: 2rem;
-      line-height: 1.6;
-    }
-
-    .btn {
-      display: inline-block;
-      background-color: var(--primary);
-      color: white;
-      text-decoration: none;
-      padding: 0.8rem 1.8rem;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 0.95rem;
-      transition: all 0.2s ease;
-      margin-bottom: 2rem;
-      box-shadow: 0 4px 15px rgba(2, 132, 199, 0.3);
-    }
-
-    .btn:hover {
-      background-color: var(--primary-hover);
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.4);
-    }
-
-    .instructions {
-      text-align: left;
-      background: rgba(15, 23, 42, 0.6);
-      padding: 1.25rem;
-      border-radius: 12px;
-      border: 1px solid rgba(51, 65, 85, 0.5);
-      font-size: 0.85rem;
-    }
-
-    .instructions h3 {
-      font-family: 'Outfit', sans-serif;
-      margin-bottom: 0.5rem;
-      color: #ffffff;
-    }
-
-    .instructions code {
-      display: block;
-      background: #0f172a;
-      padding: 0.5rem;
-      border-radius: 6px;
-      margin-top: 0.5rem;
-      color: #38bdf8;
-      font-family: 'Courier New', Courier, monospace;
-      border: 1px solid rgba(51, 65, 85, 0.3);
-    }
+    body { max-width: 34em; margin: 14vh auto; padding: 0 16px; font: 17px/1.5 'Segoe UI', system-ui, sans-serif; color: #1d2124; }
+    h1 { font-size: 32px; line-height: 1.1; }
+    a { color: #0b55a5; }
+    code { display: block; margin-top: 8px; padding: 12px 14px; background: #f0f2f2; }
   </style>
-  <script>
-    // Automatic redirection logic
-    setTimeout(function() {
-      window.location.href = "http://localhost:5173";
-    }, 2000);
-  </script>
 </head>
 <body>
-
-  <div class="container">
-    <div class="badge">React Portal Migration</div>
-    <h1>Redirecting to Smart Traffic Portal</h1>
-    <p class="subtitle">The landing front page has been migrated from static HTML to a dynamic React page inside the frontend project.</p>
-    
-    <a href="http://localhost:5173" class="btn">Launch React App Now &rarr;</a>
-    
-    <div class="instructions">
-      <h3>Need to start the application?</h3>
-      <p>Ensure the React development server is running. You can start it by running the following command in the frontend directory:</p>
-      <code>cd frontend && npm run dev</code>
-    </div>
-  </div>
-
+  <h1>Smart Traffic Management</h1>
+  <p>Opening <a href="http://localhost:5173">http://localhost:5173</a>…</p>
+  <p>If the page does not open, start the frontend first:
+    <code>cd frontend<br>npm install<br>npm run dev</code>
+  </p>
 </body>
 </html>

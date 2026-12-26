@@ -33,6 +33,8 @@ All parameters are externalized in `config.py`:
   - `Very High`: 60 seconds
 - **Starvation Factor (`STARVATION_FACTOR`):** Controls the speed of priority aging (default `0.5`).
 - **Yellow transition duration:** Default `3` seconds.
+- **Red-time limit (`MAX_RED_DURATION`):** Longest time a lane with vehicles stays red (default `120` seconds).
+- **Minimum green (`MIN_GREEN_DURATION`):** Shortest green phase when the red-time limit shortens it (default `15` seconds).
 
 ---
 
@@ -44,6 +46,7 @@ To schedule signals:
 3. The lane with the highest score is allocated the green light.
 4. When a lane receives green, its `CyclesWaiting` is reset to 0. All other active non-empty lanes that were skipped increment their `CyclesWaiting` by 1.
 5. This aging mechanism ensures that a lane with low traffic will eventually accumulate a high enough score to receive green, preventing starvation.
+6. Ageing alone can take very long next to a busy lane, so `MAX_RED_DURATION` is a hard limit: green phases are shortened, or the longest-waiting lane goes first, so that every lane with vehicles gets green in time.
 
 ---
 
@@ -52,8 +55,8 @@ To schedule signals:
 Run the CLI command from the project root:
 ```bash
 # General execution
-ai/venv/Scripts/python ai/signal_control/detect_signals.py --video datasets/day.mp4 --save --export-csv
+ai/venv/Scripts/python ai/signal_control/detect_signals.py --video datasets/day.mp4 --mock day --save --export-csv
 
 # Live preview
-ai/venv/Scripts/python ai/signal_control/detect_signals.py --video datasets/day.mp4 --show
+ai/venv/Scripts/python ai/signal_control/detect_signals.py --video datasets/day.mp4 --mock day --show
 ```

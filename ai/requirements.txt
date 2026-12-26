@@ -1,6 +1,7 @@
 numpy
-opencv-python-headless
+opencv-python
 ultralytics
 requests
 psutil
+python-dotenv
 lapx

@@ -1,26 +1,32 @@
-import { Routes, Route } from 'react-router-dom';
+import { lazy } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
+import RequireLogin from './components/RequireLogin';
+import Login from './pages/Login';
+import NotFound from './pages/NotFound';
 import Portal from './pages/Portal';
-import DashboardOverview from './pages/DashboardOverview';
-import LiveTraffic from './pages/LiveTraffic';
-import SignalMonitor from './pages/SignalMonitor';
-import TrafficAnalytics from './pages/TrafficAnalytics';
-import SystemStatus from './pages/SystemStatus';
+
+// Loaded after login, so the public pages stay small
+const Junction = lazy(() => import('./pages/Junction'));
+const Signals = lazy(() => import('./pages/Signals'));
+const Analytics = lazy(() => import('./pages/Analytics'));
+const System = lazy(() => import('./pages/System'));
 
 export default function App() {
   return (
     <Routes>
-      {/* Front portal landing page (no sidebar / navbar layout) */}
       <Route path="/" element={<Portal />} />
+      <Route path="/login" element={<Login />} />
 
-      {/* Internal operator dashboard routes (includes sidebar / navbar layout) */}
-      <Route element={<Layout />}>
-        <Route path="/dashboard" element={<DashboardOverview />} />
-        <Route path="/traffic" element={<LiveTraffic />} />
-        <Route path="/signals" element={<SignalMonitor />} />
-        <Route path="/analytics" element={<TrafficAnalytics />} />
-        <Route path="/status" element={<SystemStatus />} />
+      <Route element={<RequireLogin><Layout /></RequireLogin>}>
+        <Route path="/dashboard" element={<Junction />} />
+        <Route path="/traffic" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/signals" element={<Signals />} />
+        <Route path="/analytics" element={<Analytics />} />
+        <Route path="/status" element={<System />} />
       </Route>
+
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

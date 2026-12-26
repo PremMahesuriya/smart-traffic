@@ -1,11 +1,13 @@
 import TrafficLog from '../models/TrafficLog.js';
+import { NEWEST_FIRST, describeAge, historyLimit, latestRunFilter } from '../utils/latestRun.js';
 
 // GET /api/traffic/current
 export const getCurrentTraffic = async (req, res, next) => {
   try {
-    // Group by lane and get the latest document sorted by timestamp
+    // Latest document per lane, taken from the most recent pipeline run
     const latestLogs = await TrafficLog.aggregate([
-      { $sort: { timestamp: -1 } },
+      { $match: await latestRunFilter(TrafficLog) },
+      { $sort: NEWEST_FIRST },
       {
         $group: {
           _id: '$lane',
@@ -20,6 +22,8 @@ export const getCurrentTraffic = async (req, res, next) => {
       laneC: { count: 0, density: 'Low' },
       laneD: { count: 0, density: 'Low' },
     };
+
+    Object.assign(result, describeAge(latestLogs[0]?.doc));
 
     latestLogs.forEach((item) => {
       const laneKey = `lane${item._id}`;
@@ -40,9 +44,9 @@ export const getCurrentTraffic = async (req, res, next) => {
 // GET /api/traffic/history
 export const getTrafficHistory = async (req, res, next) => {
   try {
-    const history = await TrafficLog.find()
-      .sort({ timestamp: -1, lane: 1 })
-      .limit(100);
+    const history = await TrafficLog.find(await latestRunFilter(TrafficLog))
+      .sort({ ...NEWEST_FIRST, lane: 1 })
+      .limit(historyLimit(req.query));
     res.json(history);
   } catch (error) {
     next(error);

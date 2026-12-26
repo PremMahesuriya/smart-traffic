@@ -9,33 +9,30 @@ A modern, responsive React-based admin control panel for the Smart Traffic Manag
 ```
 frontend/src/
 ├── main.jsx              # App bootstrapper
-├── App.jsx               # Navigation route map
-├── components/           # Reusable UI widgets
-│     ├── Layout.jsx      # Combines sidebar + navbar + children
-│     ├── Navbar.jsx      # Top connectivity monitor
-│     ├── Sidebar.jsx     # Side route selection links
-│     ├── StatCard.jsx    # Metrics visual cards
-│     ├── LoadingSpinner.jsx # Data load animations
-│     ├── ErrorMessage.jsx   # Error banner with retry call
-│     └── Footer.jsx      # Footer info
-├── pages/                # High-level page views
-│     ├── Home.jsx        # Dashboard overview
-│     ├── LiveTraffic.jsx # Real-time per-lane statistics
-│     ├── SignalMonitor.jsx # Signal states and transition tables
-│     ├── TrafficAnalytics.jsx # Chart views using Recharts
-│     └── SystemStatus.jsx # Database connection details
-├── services/             # Axios connection libraries
-│     └── api.js          # REST path mapper
-└── styles/               # Design systems stylesheets
-      └── global.css      # Core light-theme styles
+├── App.jsx               # Route map
+├── pages/
+│     ├── Portal.jsx      # Public start page (/)
+│     ├── Login.jsx       # Operator login (/login)
+│     ├── Junction.jsx    # Live road view, signals and counts (/dashboard)
+│     ├── Signals.jsx     # Timeline and list of green phases (/signals)
+│     ├── Analytics.jsx   # Charts of the latest run (/analytics)
+│     ├── System.jsx      # Backend, MongoDB and AI pipeline status (/status)
+│     └── NotFound.jsx
+├── components/           # RoadView, charts, page header and other shared parts
+├── hooks/usePolling.js   # Repeated loading that keeps the last good data
+├── services/             # API client and login session
+├── utils/                # Turning log records into timelines and phases
+└── styles/global.css     # All styles; colours are defined at the top
 ```
+
+Red, yellow and green are used only for signals and system state. Fonts are bundled, so the dashboard also works without internet access.
 
 ---
 
 ## 2. API Integration
 
 Integrates with the Express REST API endpoints via the Axios library client ([services/api.js](file:///c:/Users/91942/OneDrive/Ta%CC%80i%20li%C3%AA%CC%A3u/Project-1/frontend/src/services/api.js)):
-- `/api/health` $\rightarrow$ System Status
+- `/api/health` $\rightarrow$ System page and start page
 - `/api/traffic/current` $\rightarrow$ Live traffic metrics
 - `/api/traffic/history` $\rightarrow$ Line chart history
 - `/api/traffic/analytics` $\rightarrow$ General statistics and average counts
@@ -61,4 +58,4 @@ Integrates with the Express REST API endpoints via the Axios library client ([se
    node node_modules/vite/bin/vite.js
    ```
 
-3. **Port**: Vite defaults to port `5173` or similar, accessible via `http://localhost:5173/` in your browser.
+3. **Port**: The app runs at `http://localhost:5173/`.

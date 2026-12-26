@@ -1,59 +1,80 @@
-import mongoose from 'mongoose';
+// Adds demo data for trying out the dashboard: npm run seed
+// Only earlier demo data is replaced. Real traffic logs are never touched.
 import dotenv from 'dotenv';
-import Camera from '../src/models/Camera.js';
-import Signal from '../src/models/Signal.js';
-import TrafficLog from '../src/models/TrafficLog.js';
+import mongoose from 'mongoose';
+import SignalLog from '../models/SignalLog.js';
+import TrafficLog from '../models/TrafficLog.js';
+import { classifyDensity } from '../utils/density.js';
 
 dotenv.config();
 
-const INTERSECTION = 'INT-001';
+const RUN_ID = 'demo-seed';
+const STEP_SEC = 5;
+const STEPS = 60;
+const YELLOW_SEC = 3;
+
+// Average vehicles, size of the rise and fall, and where in that wave each lane starts
+const LANES = {
+  A: { base: 14, swing: 9, phase: 0 },
+  B: { base: 5, swing: 4, phase: 2 },
+  C: { base: 9, swing: 5, phase: 4 },
+  D: { base: 17, swing: 8, phase: 1 },
+};
+const PHASES = [
+  { lane: 'D', green: 40 },
+  { lane: 'A', green: 40 },
+  { lane: 'C', green: 25 },
+  { lane: 'B', green: 15 },
+];
+const CYCLE_SEC = PHASES.reduce((sum, { green }) => sum + green + YELLOW_SEC, 0);
+
+const vehicleCount = ({ base, swing, phase }, step) =>
+  Math.max(0, Math.round(base + swing * Math.sin(step / 7 + phase)));
+
+const signalAt = (timestamp) => {
+  let elapsed = timestamp % CYCLE_SEC;
+  for (const { lane, green } of PHASES) {
+    if (elapsed < green) {
+      return { activeLane: lane, signalState: 'GREEN', greenTime: green, remainingTime: green - elapsed };
+    }
+    elapsed -= green;
+    if (elapsed < YELLOW_SEC) {
+      return { activeLane: lane, signalState: 'YELLOW', greenTime: green, remainingTime: YELLOW_SEC - elapsed };
+    }
+    elapsed -= YELLOW_SEC;
+  }
+};
 
 async function seed() {
-  const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/smart_traffic';
-  await mongoose.connect(uri);
+  await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/smart_traffic');
 
-  await Promise.all([
-    Camera.deleteMany({}),
-    Signal.deleteMany({}),
-    TrafficLog.deleteMany({}),
-  ]);
+  const trafficLogs = [];
+  const signalLogs = [];
+  for (let step = 0; step < STEPS; step += 1) {
+    const timestamp = step * STEP_SEC;
+    for (const [lane, pattern] of Object.entries(LANES)) {
+      const count = vehicleCount(pattern, step);
+      trafficLogs.push({
+        runId: RUN_ID,
+        timestamp,
+        lane,
+        vehicleCount: count,
+        density: classifyDensity(count),
+        processingTime: 60,
+      });
+    }
+    signalLogs.push({ runId: RUN_ID, timestamp, ...signalAt(timestamp) });
+  }
 
-  await Camera.create([
-    { name: 'Cam North', location: 'Lane A/B approach', status: 'online', intersectionId: INTERSECTION },
-    { name: 'Cam South', location: 'Lane C/D approach', status: 'online', intersectionId: INTERSECTION },
-  ]);
-
-  const laneData = [
-    { lane: 'A', vehicleCount: 50, density: 'High', greenDurationSec: 60 },
-    { lane: 'B', vehicleCount: 8, density: 'Low', greenDurationSec: 15 },
-    { lane: 'C', vehicleCount: 15, density: 'Medium', greenDurationSec: 35 },
-    { lane: 'D', vehicleCount: 40, density: 'Very High', greenDurationSec: 55 },
-  ];
-
-  await Signal.insertMany(
-    laneData.map((d) => ({
-      intersectionId: INTERSECTION,
-      state: 'red',
-      ...d,
-    }))
-  );
-
-  await TrafficLog.insertMany(
-    laneData.map((d) => ({
-      intersectionId: INTERSECTION,
-      lane: d.lane,
-      vehicleCount: d.vehicleCount,
-      density: d.density,
-      avgWaitTimeSec: d.greenDurationSec * 0.4,
-      congestionPercent: d.vehicleCount,
-    }))
-  );
-
-  console.log('Database seeded successfully');
-  await mongoose.disconnect();
+  await Promise.all([TrafficLog.deleteMany({ runId: RUN_ID }), SignalLog.deleteMany({ runId: RUN_ID })]);
+  await TrafficLog.insertMany(trafficLogs);
+  await SignalLog.insertMany(signalLogs);
+  console.log(`Added demo data: ${trafficLogs.length} traffic logs and ${signalLogs.length} signal logs.`);
 }
 
-seed().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+seed()
+  .catch((err) => {
+    console.error(`Seeding failed: ${err.message}`);
+    process.exitCode = 1;
+  })
+  .finally(() => mongoose.disconnect());

@@ -74,7 +74,12 @@ Project Root/
 - `GET /api/health`: Express API connection status and MongoDB connectivity health check.
 
 ### Internal Write Endpoint
-- `POST /api/internal/updateTraffic`: Direct JSON payload gateway for pipeline frame telemetry.
+- `POST /api/internal/updateTraffic`: Direct JSON payload gateway for pipeline frame telemetry. Needs the `X-API-Key` header.
+
+### Login
+- `POST /api/auth/login`: Takes `email` and `password`, returns a token valid for 8 hours.
+
+All traffic and signal endpoints need an `Authorization: Bearer <token>` header. Only `/api/health` is public.
 
 ---
 
@@ -85,7 +90,17 @@ Project Root/
 - Ensure **MongoDB** is running locally at `mongodb://localhost:27017/`.
 
 ### 2. Configure Environment
-Create `.env` inside `backend/` and `frontend/` folders matching their respective `.env.example` templates.
+Create `.env` inside the `backend/`, `frontend/` and `ai/` folders from their `.env.example` templates. In `backend/.env`, set `JWT_SECRET` and `AI_API_KEY` to long random values:
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+`AI_API_KEY` must be the same in `backend/.env` and `ai/.env`. The backend does not start without both secrets.
+
+Install the packages with `npm install` in `backend/` and `frontend/`, and `pip install -r ai/requirements.txt`. Then create your dashboard login:
+```bash
+cd backend
+npm run create-user
+```
 
 ### 3. Run Setup & Diagnostics
 Verify that all packages and local network systems pass tests:
@@ -107,8 +122,12 @@ python run_pipeline.py
 - **AI Pipeline**:
   ```bash
   cd ai
-  python main.py --video datasets/day.mp4
+  # Real traffic footage or a camera index
+  python main.py --video path/to/traffic.mp4
+  # Demo with a synthetic video (create them with vehicle_detection/generate_test_videos.py)
+  python main.py --video ../datasets/day.mp4 --mock day
   ```
+  `--mock` (`day`, `night`, `webcam` or `heavy`) shows **simulated** vehicles. Never use it with real footage.
 
 ---
 
@@ -118,5 +137,10 @@ To deploy the entire system (Database, REST Server, React Dashboard, and AI loop
 ```bash
 docker compose up --build
 ```
+This uses the secrets in `backend/.env` and `ai/.env` (section 5.2). Create a login for the Docker database once:
+```bash
+docker compose exec backend npm run create-user
+```
+The AI service replays the synthetic demo video with simulated vehicles.
 - **React Dashboard UI** will be active at `http://localhost/` (Port 80).
 - **Express Backend API** will be active at `http://localhost:5000/`.

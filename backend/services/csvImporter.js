@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import { connectDB } from '../config/database.js';
 import TrafficLog from '../models/TrafficLog.js';
 import SignalLog from '../models/SignalLog.js';
+import { classifyDensity } from '../utils/density.js';
 
 dotenv.config();
 
@@ -31,12 +32,41 @@ const parseCSV = (filePath) => {
   });
 };
 
-// Map count to density based on Phase 4 config
-const getDensity = (count) => {
-  if (count <= 5) return 'Low';
-  if (count <= 10) return 'Medium';
-  if (count <= 20) return 'High';
-  return 'Very High';
+const YELLOW_SEC = 3;
+
+// The CSV has one row per lane for every moment. Only one lane can be active, so each
+// group of rows becomes one signal record. The remaining time is not in the CSV and is
+// worked out from when the current phase began.
+const toSignalLogs = (rows, runId) => {
+  const moments = new Map();
+  rows.forEach((row) => {
+    const timestamp = parseFloat(row['Timestamp']);
+    if (isNaN(timestamp)) return;
+    const state = (row['Signal Status'] || 'RED').toUpperCase();
+    const active = moments.get(timestamp);
+    if (state !== 'RED') {
+      const greenTime = parseInt(row['Assigned Green Time'], 10) || 0;
+      moments.set(timestamp, { activeLane: row['Lane'], signalState: state, greenTime });
+    } else if (!active) {
+      moments.set(timestamp, { activeLane: 'None', signalState: 'RED', greenTime: 0 });
+    }
+  });
+
+  let phase = null;
+  return [...moments].map(([timestamp, signal]) => {
+    if (!phase || phase.lane !== signal.activeLane || phase.state !== signal.signalState) {
+      phase = { lane: signal.activeLane, state: signal.signalState, start: timestamp };
+    }
+    const length = { GREEN: signal.greenTime, YELLOW: YELLOW_SEC, RED: 0 }[signal.signalState] ?? 0;
+    const remainingTime = Math.max(0, length - (timestamp - phase.start));
+    return { runId, timestamp, ...signal, remainingTime };
+  });
+};
+
+// Replace only the records of an earlier import of the same file
+const replaceRun = async (Model, runId, logs) => {
+  await Model.deleteMany({ runId });
+  await Model.insertMany(logs);
 };
 
 export const importCSVData = async () => {
@@ -54,18 +84,12 @@ export const importCSVData = async () => {
   console.log(`[IMPORTER] Found ${laneCountsFiles.length} lane count CSV files.`);
   console.log(`[IMPORTER] Found ${signalLogsFiles.length} signal log CSV files.`);
 
-  // Clear existing databases to start fresh
-  await Promise.all([
-    TrafficLog.deleteMany({}),
-    SignalLog.deleteMany({}),
-  ]);
-  console.log('[IMPORTER] Cleared existing TrafficLogs and SignalLogs databases.');
-
   // Import Traffic Logs
   for (const file of laneCountsFiles) {
     const filePath = join(outputDir, file);
     try {
       console.log(`[IMPORTER] Processing: ${file}`);
+      const runId = `csv:${file.replace('_lane_counts.csv', '')}`;
       const rows = parseCSV(filePath);
       const logsToInsert = [];
 
@@ -79,17 +103,18 @@ export const importCSVData = async () => {
           const count = parseInt(row[liveCountKey], 10) || 0;
 
           logsToInsert.push({
+            runId,
             timestamp,
             lane,
             vehicleCount: count,
-            density: getDensity(count),
+            density: classifyDensity(count),
             processingTime: 60.0, // Benchmark average from Phase 4
           });
         });
       });
 
       if (logsToInsert.length > 0) {
-        await TrafficLog.insertMany(logsToInsert);
+        await replaceRun(TrafficLog, runId, logsToInsert);
         console.log(`[IMPORTER] Successfully imported ${logsToInsert.length} traffic log records from ${file}`);
       }
     } catch (err) {
@@ -102,28 +127,11 @@ export const importCSVData = async () => {
     const filePath = join(outputDir, file);
     try {
       console.log(`[IMPORTER] Processing: ${file}`);
-      const rows = parseCSV(filePath);
-      const logsToInsert = [];
-
-      rows.forEach((row) => {
-        const timestamp = parseFloat(row['Timestamp']);
-        if (isNaN(timestamp)) return;
-
-        const activeLane = row['Lane'] || 'None';
-        const signalState = (row['Signal Status'] || 'RED').toUpperCase();
-        const greenTime = parseInt(row['Assigned Green Time'], 10) || 0;
-
-        logsToInsert.push({
-          timestamp,
-          activeLane,
-          signalState,
-          greenTime,
-          remainingTime: greenTime, // Default countdown
-        });
-      });
+      const runId = `csv:${file.replace('_signal_logs.csv', '')}`;
+      const logsToInsert = toSignalLogs(parseCSV(filePath), runId);
 
       if (logsToInsert.length > 0) {
-        await SignalLog.insertMany(logsToInsert);
+        await replaceRun(SignalLog, runId, logsToInsert);
         console.log(`[IMPORTER] Successfully imported ${logsToInsert.length} signal logs from ${file}`);
       }
     } catch (err) {

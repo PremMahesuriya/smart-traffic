@@ -34,5 +34,16 @@ SIGNAL_TIMINGS = {
 # Increase this value to elevate priority faster for waiting lanes
 STARVATION_FACTOR = 0.5
 
+# Longest time (seconds) a lane with waiting vehicles may stay red.
+# Green phases are shortened, or the longest-waiting lane is served first, to respect it.
+MAX_RED_DURATION = 120
+
+# Shortest green phase (seconds) the red-time limit may shorten a lane to
+MIN_GREEN_DURATION = 15
+
+# A lane must stay empty this long (seconds) before its waiting time is forgotten,
+# so a few missed detections do not send a waiting vehicle to the back of the queue
+EMPTY_RESET_DURATION = 10
+
 # Yellow light duration (seconds) when transitioning signals
 YELLOW_DURATION = 3

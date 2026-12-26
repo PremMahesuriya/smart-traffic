@@ -18,6 +18,13 @@ if hasattr(sys.stdout, "reconfigure"):
 # Append AI folder to path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "ai")))
 
+# Load AI_API_KEY from ai/.env
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ai", ".env"))
+except ImportError:
+    pass
+
 # Import http request library
 try:
     import requests
@@ -29,6 +36,7 @@ def test_ai_modules():
     """Verify PyTorch, YOLOv8, and custom computer vision modular components."""
     print("Testing AI Modules...")
     try:
+        import lap  # Needed by ByteTrack; without it no vehicle is ever tracked
         from ultralytics import YOLO
         from vehicle_detection.detector import VehicleDetector
         from vehicle_detection.tracker import VehicleTracker
@@ -59,7 +67,7 @@ def test_backend_health():
 
     try:
         res = requests.get("http://localhost:5000/api/health", timeout=3)
-        if res.status_code == 200:
+        if res.status_code in (200, 503):
             data = res.json()
             if data.get("status") == "ok":
                 print("[PASS] Backend Express API and MongoDB database health check passed.")
@@ -76,37 +84,27 @@ def test_backend_health():
 
 
 def test_internal_pipeline_posting():
-    """Verify the live JSON POST API pipeline path by sending a mock frame payload."""
-    print("Testing Live JSON Pipeline REST updates...")
+    """Verify that the backend accepts the AI pipeline's API key, without storing fake traffic."""
+    print("Testing AI pipeline access to the backend...")
     if not requests:
         return False
 
-    payload = {
-        "timestamp": 1.5,
-        "laneCounts": {"A": 2, "B": 1, "C": 0, "D": 5},
-        "densities": {"A": "Low", "B": "Low", "C": "Low", "D": "Low"},
-        "signal": {
-            "activeLane": "D",
-            "signalState": "GREEN",
-            "greenTime": 15,
-            "remainingTime": 15
-        },
-        "metrics": {
-            "latency": 33.5,
-            "fps": 29.8,
-            "memory": 150.0,
-            "cpu": 12.5
-        }
-    }
-
     try:
-        res = requests.post("http://localhost:5000/api/internal/updateTraffic", json=payload, timeout=3)
-        if res.status_code == 200:
-            print("[PASS] Live JSON payload insert successfully written to MongoDB.")
+        # A payload without a timestamp is rejected with 400, but only after the key is accepted
+        res = requests.post(
+            "http://localhost:5000/api/internal/updateTraffic",
+            json={},
+            headers={"X-API-Key": os.getenv("AI_API_KEY", "")},
+            timeout=3
+        )
+        if res.status_code == 400:
+            print("[PASS] Backend accepts the AI pipeline's API key (no data was written).")
             return True
-        else:
-            print(f"[FAIL] Internal update failed with status: {res.status_code}")
+        if res.status_code == 401:
+            print("[FAIL] API key rejected. AI_API_KEY must match in ai/.env and backend/.env.")
             return False
+        print(f"[FAIL] Unexpected response status: {res.status_code}")
+        return False
     except Exception as e:
         print(f"[FAIL] Telemetry posting connection refused: {e}")
         return False

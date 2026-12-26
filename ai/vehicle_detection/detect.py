@@ -27,7 +27,7 @@ from vehicle_detection.config import (
     OUTPUT_DIR
 )
 from vehicle_detection.detector import VehicleDetector
-from vehicle_detection.tracker import VehicleTracker
+from vehicle_detection.tracker import MOCK_MODES, VehicleTracker
 from vehicle_detection.counter import LineCrossingCounter
 from vehicle_detection.utils import draw_hud, draw_tracks, export_events_to_csv
 
@@ -48,7 +48,8 @@ def run_pipeline(
     line_coords: str = None,
     show: bool = False,
     save: bool = False,
-    export_csv: bool = False
+    export_csv: bool = False,
+    mock: str | None = None
 ):
     """
     Run the vehicle detection, tracking, and counting pipeline on a video file or camera stream.
@@ -67,8 +68,8 @@ def run_pipeline(
     try:
         detector = VehicleDetector(model_path)
         tracker = VehicleTracker(detector, TRACKER_TYPE)
-        # Enable mock tracking if we are processing synthetic test files
-        tracker.detect_mock_mode(video_path)
+        # Simulated tracks, only when requested with --mock
+        tracker.set_mock_mode(mock)
     except Exception as e:
         logger.critical(f"Initialization failed: {e}")
         return None
@@ -221,6 +222,8 @@ def main():
     parser.add_argument("--show", action="store_true", help="Display live preview screen")
     parser.add_argument("--save", action="store_true", help="Save annotated output video")
     parser.add_argument("--export-csv", action="store_true", help="Export logs of crossings to CSV")
+    parser.add_argument("--mock", choices=MOCK_MODES, default=None,
+                        help="Simulate vehicle tracks (synthetic test videos only)")
     args = parser.parse_args()
 
     run_pipeline(
@@ -229,7 +232,8 @@ def main():
         line_coords=args.line,
         show=args.show,
         save=args.save,
-        export_csv=args.export_csv
+        export_csv=args.export_csv,
+        mock=args.mock
     )
 
 

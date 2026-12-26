@@ -1,9 +1,13 @@
 """YOLOv8 tracking wrapper with fallback mock mode for testing."""
 
 import logging
-import os
+
+from vehicle_detection.config import TARGET_CLASSES
 
 logger = logging.getLogger(__name__)
+
+# Synthetic scenarios matching the videos made by generate_test_videos.py
+MOCK_MODES = ("day", "night", "webcam", "heavy")
 
 
 class VehicleTracker:
@@ -17,30 +21,26 @@ class VehicleTracker:
         self.mock_mode = None  # Will be set to 'day', 'night', 'webcam', or 'heavy'
         logger.info(f"VehicleTracker initialized using tracker config: {tracker_type}")
 
-    def detect_mock_mode(self, video_source):
-        """Set mock mode based on the video source filename for testing."""
-        if isinstance(video_source, str):
-            filename = os.path.basename(video_source).lower()
-            if "day" in filename:
-                self.mock_mode = "day"
-            elif "night" in filename:
-                self.mock_mode = "night"
-            elif "webcam" in filename:
-                self.mock_mode = "webcam"
-            elif "heavy" in filename:
-                self.mock_mode = "heavy"
-            else:
-                self.mock_mode = None
-        else:
-            self.mock_mode = None
+    def set_mock_mode(self, mode: str | None):
+        """
+        Replace real detections with simulated tracks (synthetic test videos only).
 
-        if self.mock_mode:
-            logger.info(f"Mock tracking mode enabled: {self.mock_mode}")
+        This must be requested explicitly; it is never inferred from the file name,
+        so real footage can not silently produce made-up vehicles.
+        """
+        if mode is not None and mode not in MOCK_MODES:
+            raise ValueError(f"Unknown mock mode '{mode}'. Choose one of: {', '.join(MOCK_MODES)}")
+
+        self.mock_mode = mode
+        if mode:
+            logger.warning(f"MOCK MODE '{mode}': vehicle tracks are SIMULATED, not detected from the video.")
             self.frame_count = 0
 
     def track(self, frame, conf: float = 0.35, iou: float = 0.45, classes: list[int] = None) -> list[dict]:
         """
         Perform tracking on the current frame.
+
+        Only the vehicle classes in TARGET_CLASSES are tracked unless `classes` is given.
 
         Returns a list of dicts. Each dict contains:
             - 'bbox': (x1, y1, x2, y2) bounding box coordinates
@@ -64,7 +64,7 @@ class VehicleTracker:
                 tracker=self.tracker_type,
                 conf=conf,
                 iou=iou,
-                classes=classes,
+                classes=TARGET_CLASSES if classes is None else classes,
                 verbose=False,
             )
 
@@ -90,6 +90,9 @@ class VehicleTracker:
                 })
 
             return tracks
+        except ImportError as e:
+            # A missing tracker dependency breaks every frame, so stop instead of reporting zero vehicles
+            raise RuntimeError(f"{e}. Install the AI packages: pip install -r ai/requirements.txt") from e
         except Exception as e:
             logger.error(f"Tracking frame failed: {e}")
             return []

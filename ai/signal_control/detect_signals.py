@@ -27,7 +27,8 @@ from vehicle_detection.config import (
     OUTPUT_DIR
 )
 from vehicle_detection.detector import VehicleDetector
-from vehicle_detection.tracker import VehicleTracker
+from vehicle_detection.tracker import MOCK_MODES, VehicleTracker
+from shared.frame_clock import FrameClock, is_live_source
 from lane_detection.lane_detector import LaneDetector
 from lane_detection.lane_manager import LaneManager
 from signal_control.config import SIGNAL_TIMINGS
@@ -49,7 +50,8 @@ def run_signal_pipeline(
     model_path: str = DEFAULT_MODEL,
     show: bool = False,
     save: bool = False,
-    export_csv: bool = False
+    export_csv: bool = False,
+    mock: str | None = None
 ):
     """Run integrated vehicle tracking + lane segmentation + adaptive signal pipeline."""
     logger.info("Initializing integrated Adaptive Signal Control pipeline...")
@@ -65,8 +67,8 @@ def run_signal_pipeline(
     try:
         detector = VehicleDetector(model_path)
         tracker = VehicleTracker(detector, TRACKER_TYPE)
-        # Check and enable mock tracking if synthetic test video is loaded
-        tracker.detect_mock_mode(video_path)
+        # Simulated tracks, only when requested with --mock
+        tracker.set_mock_mode(mock)
     except Exception as e:
         logger.critical(f"Detector/Tracker initialization failed: {e}")
         return None
@@ -80,7 +82,7 @@ def run_signal_pipeline(
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     fps_src = cap.get(cv2.CAP_PROP_FPS)
-    if fps_src <= 0:
+    if not fps_src > 0:
         fps_src = 30.0
 
     # Initialize Lane Components
@@ -107,6 +109,8 @@ def run_signal_pipeline(
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         out_writer = cv2.VideoWriter(str(out_video_path), fourcc, fps_src, (width, height))
 
+    clock = FrameClock(is_live_source(video_path), fps_src)
+
     frame_count = 0
     total_inf_time = 0.0
     start_time = time.time()
@@ -124,8 +128,7 @@ def run_signal_pipeline(
                 break
 
             frame_count += 1
-            timestamp_sec = frame_count / fps_src
-            elapsed_frame_time = 1.0 / fps_src
+            timestamp_sec, elapsed_frame_time = clock.tick()
 
             curr_frame_time = time.time()
             time_diff = curr_frame_time - prev_frame_time
@@ -161,7 +164,7 @@ def run_signal_pipeline(
                 assigned_green = 0
                 if lane == signal_controller.current_green_lane:
                     status = signal_controller.signal_state.upper()
-                    assigned_green = signal_controller.get_green_duration(count)
+                    assigned_green = signal_controller.assigned_green_time
 
                 signal_history.append({
                     "timestamp": timestamp_sec,
@@ -244,6 +247,8 @@ def main():
     parser.add_argument("--show", action="store_true", help="Display live preview screen")
     parser.add_argument("--save", action="store_true", help="Save annotated output video")
     parser.add_argument("--export-csv", action="store_true", help="Export signal logs to CSV")
+    parser.add_argument("--mock", choices=MOCK_MODES, default=None,
+                        help="Simulate vehicle tracks (synthetic test videos only)")
     args = parser.parse_args()
 
     run_signal_pipeline(
@@ -251,7 +256,8 @@ def main():
         model_path=args.model,
         show=args.show,
         save=args.save,
-        export_csv=args.export_csv
+        export_csv=args.export_csv,
+        mock=args.mock
     )
 
 

@@ -9,6 +9,7 @@ import logging
 import os
 import sys
 import time
+import uuid
 from pathlib import Path
 
 # Add the parent directory to Python path to allow absolute imports
@@ -29,11 +30,12 @@ try:
 except ImportError:
     psutil = None
 
-# Optional HTTP posting library
+# Optional .env support (ai/.env holds AI_API_KEY and BACKEND_URL)
 try:
-    import requests
+    from dotenv import load_dotenv
+    load_dotenv(Path(__file__).resolve().parent / ".env")
 except ImportError:
-    requests = None
+    pass
 
 # Import modular components from existing phases
 from vehicle_detection.config import (
@@ -44,7 +46,9 @@ from vehicle_detection.config import (
     OUTPUT_DIR
 )
 from vehicle_detection.detector import VehicleDetector
-from vehicle_detection.tracker import VehicleTracker
+from vehicle_detection.tracker import MOCK_MODES, VehicleTracker
+from shared.frame_clock import FrameClock, is_live_source
+from shared.telemetry import TelemetrySender
 from lane_detection.lane_detector import LaneDetector
 from lane_detection.lane_manager import LaneManager
 from signal_control.config import SIGNAL_TIMINGS
@@ -76,23 +80,6 @@ def get_hardware_telemetry() -> tuple[float, float]:
     return cpu_usage, mem_usage_mb
 
 
-def post_telemetry_to_backend(url: str, payload: dict):
-    """Post real-time traffic status updates as a JSON payload to the Express REST API."""
-    if not requests:
-        logger.warning("Requests package is missing. Bypassing backend HTTP update.")
-        return
-
-    try:
-        # Send POST request to backend internal endpoint
-        res = requests.post(f"{url}/api/internal/updateTraffic", json=payload, timeout=2.0)
-        if res.status_code == 200:
-            logger.info(f"Successfully sent live frame telemetry update to backend (time: {payload['timestamp']:.2f}s)")
-        else:
-            logger.warning(f"Backend update failed with status code: {res.status_code}")
-    except Exception as e:
-        logger.error(f"Cannot connect to backend REST API: {e}")
-
-
 def run_pipeline(
     video_path: str,
     model_path: str = DEFAULT_MODEL,
@@ -100,11 +87,19 @@ def run_pipeline(
     show: bool = False,
     save: bool = False,
     export_csv: bool = False,
-    post_interval_frames: int = 15  # Post telemetry update every N frames to optimize DB
+    post_interval_frames: int = 15,  # Post telemetry update every N frames to optimize DB
+    mock: str | None = None,
+    api_key: str = ""
 ):
     """Execute integrated vehicle tracking + lane mapping + adaptive signals + backend post pipeline."""
     logger.info("Starting integrated Main AI Traffic Pipeline...")
     logger.info(f"Video input: {video_path} | Backend REST API: {backend_url}")
+
+    # Identifies this run, because video timestamps restart at zero for every video
+    # and tells the dashboard when the vehicles are simulated
+    run_id = f"{'mock' if mock else 'live'}:{uuid.uuid4().hex}"
+    if not api_key:
+        logger.warning("AI_API_KEY is not set, so the backend will reject updates. See ai/.env.example.")
 
     # Determine input stream type
     video_source = video_path
@@ -115,8 +110,8 @@ def run_pipeline(
     try:
         detector = VehicleDetector(model_path)
         tracker = VehicleTracker(detector, TRACKER_TYPE)
-        # Enable mock tracks mapping if using synthetic test videos
-        tracker.detect_mock_mode(video_path)
+        # Simulated tracks, only when requested with --mock
+        tracker.set_mock_mode(mock)
     except Exception as e:
         logger.critical(f"Failed to initialize detector/tracker: {e}")
         return False
@@ -128,7 +123,9 @@ def run_pipeline(
 
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    fps_src = cap.get(cv2.CAP_PROP_FPS) or 30.0
+    fps_src = cap.get(cv2.CAP_PROP_FPS)
+    if not fps_src > 0:
+        fps_src = 30.0
 
     # Configure custom lane polygons based on frame size
     lane_polygons = None
@@ -154,6 +151,9 @@ def run_pipeline(
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
         out_writer = cv2.VideoWriter(str(out_video_path), fourcc, fps_src, (width, height))
 
+    telemetry = TelemetrySender(backend_url, api_key)
+    clock = FrameClock(is_live_source(video_path), fps_src)
+
     frame_count = 0
     total_inf_time = 0.0
     start_time = time.time()
@@ -162,6 +162,7 @@ def run_pipeline(
 
     # CSV log history array
     signal_history = []
+    succeeded = True
 
     try:
         while cap.isOpened():
@@ -170,8 +171,7 @@ def run_pipeline(
                 break
 
             frame_count += 1
-            timestamp_sec = frame_count / fps_src
-            elapsed_frame_time = 1.0 / fps_src
+            timestamp_sec, elapsed_frame_time = clock.tick()
 
             curr_frame_time = time.time()
             time_diff = curr_frame_time - prev_frame_time
@@ -199,13 +199,14 @@ def run_pipeline(
             # Format signal state variables
             sig_state = signal_controller.signal_state.upper()
             sig_lane = signal_controller.current_green_lane or "None"
-            sig_green_time = signal_controller.get_green_duration(lane_counts.get(sig_lane, 0)) if sig_lane != "None" else 0
+            sig_green_time = signal_controller.assigned_green_time if sig_lane != "None" else 0
             sig_rem_time = signal_controller.timer_countdown
 
             # 5. Send real-time updates directly to backend (JSON payload)
             if frame_count % post_interval_frames == 0 or frame_count == 1:
                 densities = {lane: classify_density(lane_counts.get(lane, 0)) for lane in ["A", "B", "C", "D"]}
                 payload = {
+                    "runId": run_id,
                     "timestamp": timestamp_sec,
                     "laneCounts": lane_counts,
                     "densities": densities,
@@ -222,8 +223,7 @@ def run_pipeline(
                         "cpu": cpu_usage
                     }
                 }
-                # Dispatch background API post
-                post_telemetry_to_backend(backend_url, payload)
+                telemetry.send(payload)
 
             # Save report history (for CSV export option)
             if export_csv:
@@ -266,6 +266,7 @@ def run_pipeline(
         logger.warning("Process halted by keyboard interrupt.")
     except Exception as e:
         logger.error(f"Pipeline error: {e}")
+        succeeded = False
     finally:
         cap.release()
         if out_writer:
@@ -274,10 +275,11 @@ def run_pipeline(
             cv2.destroyAllWindows()
 
     total_time = time.time() - start_time
+    telemetry.close()
     avg_fps = frame_count / total_time if total_time > 0 else 0
     avg_inf = total_inf_time / frame_count if frame_count > 0 else 0
 
-    logger.info("Pipeline Complete.")
+    logger.info("Pipeline Complete." if succeeded else "Pipeline stopped because of an error.")
     logger.info(f"Processed: {frame_count} frames | Avg FPS: {avg_fps:.1f} | Avg Latency: {avg_inf:.1f} ms")
 
     # Export report CSV if requested
@@ -286,7 +288,7 @@ def run_pipeline(
         csv_filename = OUTPUT_DIR / f"{video_name}_signal_logs.csv"
         export_signal_history_to_csv(signal_history, str(csv_filename))
 
-    return True
+    return succeeded
 
 
 def main():
@@ -298,17 +300,22 @@ def main():
     parser.add_argument("--save", action="store_true", help="Save final annotated video")
     parser.add_argument("--export-csv", action="store_true", help="Export logs to CSV files")
     parser.add_argument("--post-interval", type=int, default=15, help="REST update frequency in frames")
+    parser.add_argument("--mock", choices=MOCK_MODES, default=None,
+                        help="Simulate vehicle tracks (synthetic test videos only)")
     args = parser.parse_args()
 
-    run_pipeline(
+    succeeded = run_pipeline(
         video_path=args.video,
         model_path=args.model,
         backend_url=args.backend,
         show=args.show,
         save=args.save,
         export_csv=args.export_csv,
-        post_interval_frames=args.post_interval
+        post_interval_frames=args.post_interval,
+        mock=args.mock,
+        api_key=os.getenv("AI_API_KEY", "")
     )
+    sys.exit(0 if succeeded else 1)
 
 
 if __name__ == "__main__":

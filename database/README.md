@@ -10,7 +10,9 @@
 | **accidents**  | cameraId, type, location, status, alertSent |
 | **analytics**  | Aggregated via API from traffic_logs and vehicles |
 
-Run seed script:
+The active API stores its data in `trafficlogs`, `signallogs` and `users`.
+
+Add demo data (replaces only earlier demo data):
 
 ```bash
 cd backend && npm run seed

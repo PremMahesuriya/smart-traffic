@@ -1,6 +1,2 @@
-numpy
-opencv-python-headless
-ultralytics
-requests
-psutil
-lapx
+# The AI pipeline's packages are listed in ai/requirements.txt
+-r ai/requirements.txt

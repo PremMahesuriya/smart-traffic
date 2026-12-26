@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearSession, getToken, saveSession } from './session';
 
 // Define the Express backend REST API base URL using environment configs
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
@@ -8,10 +9,39 @@ const apiClient = axios.create({
   timeout: 5000, // 5s timeout
 });
 
+// Send the login token with every request
+apiClient.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+// An expired or invalid session goes back to the login page
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && !error.config.url.startsWith('/auth/')) {
+      clearSession();
+      window.location.assign('/login');
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const apiService = {
+  // 0. Login
+  login: async (email, password) => {
+    const response = await apiClient.post('/auth/login', { email, password });
+    saveSession(response.data);
+    return response.data.user;
+  },
+
   // 1. Health check
   healthCheck: async () => {
-    const response = await apiClient.get('/health');
+    // 503 is a valid answer: the backend runs but has no database
+    const response = await apiClient.get('/health', {
+      validateStatus: (status) => status === 200 || status === 503,
+    });
     return response.data;
   },
 
@@ -21,8 +51,8 @@ export const apiService = {
     return response.data;
   },
 
-  getTrafficHistory: async () => {
-    const response = await apiClient.get('/traffic/history');
+  getTrafficHistory: async (limit) => {
+    const response = await apiClient.get('/traffic/history', { params: { limit } });
     return response.data;
   },
 
@@ -37,8 +67,8 @@ export const apiService = {
     return response.data;
   },
 
-  getSignalHistory: async () => {
-    const response = await apiClient.get('/signals/history');
+  getSignalHistory: async (limit) => {
+    const response = await apiClient.get('/signals/history', { params: { limit } });
     return response.data;
   },
 };

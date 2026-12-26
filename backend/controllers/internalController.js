@@ -1,45 +1,48 @@
 import TrafficLog from '../models/TrafficLog.js';
 import SignalLog from '../models/SignalLog.js';
 
+const LANES = ['A', 'B', 'C', 'D'];
+const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
+
 // POST /api/internal/updateTraffic
 export const updateTraffic = async (req, res, next) => {
   try {
-    const { timestamp, laneCounts, densities, signal, metrics } = req.body;
+    const { runId, timestamp, laneCounts, densities, signal, metrics } = req.body || {};
 
-    if (timestamp === undefined) {
+    if (timestamp === undefined || timestamp === null) {
       return res.status(400).json({ error: 'Missing timestamp' });
     }
+    if (!isObject(laneCounts)) {
+      return res.status(400).json({ error: 'Missing laneCounts' });
+    }
 
-    // 1. Bulk insert TrafficLog for lanes A, B, C, D
-    const trafficLogs = [];
-    const lanes = ['A', 'B', 'C', 'D'];
-
-    lanes.forEach((lane) => {
-      const vehicleCount = laneCounts ? laneCounts[lane] || 0 : 0;
-      const density = densities ? densities[lane] || 'Low' : 'Low';
-      const processingTime = metrics ? metrics.latency || 0 : 0;
-
-      trafficLogs.push({
+    const trafficLogs = LANES.map(
+      (lane) =>
+        new TrafficLog({
+          runId,
+          timestamp,
+          lane,
+          vehicleCount: laneCounts[lane] ?? 0,
+          density: densities?.[lane] ?? 'Low',
+          processingTime: metrics?.latency ?? 0,
+        })
+    );
+    const signalLog =
+      signal &&
+      new SignalLog({
+        runId,
         timestamp,
-        lane,
-        vehicleCount,
-        density,
-        processingTime,
+        activeLane: signal.activeLane ?? 'None',
+        signalState: String(signal.signalState ?? 'RED').toUpperCase(),
+        greenTime: signal.greenTime ?? 0,
+        remainingTime: signal.remainingTime ?? 0,
       });
-    });
+
+    // Check everything before saving anything, so a bad request never leaves half its data behind
+    await Promise.all([...trafficLogs, signalLog].filter(Boolean).map((log) => log.validate()));
 
     await TrafficLog.insertMany(trafficLogs);
-
-    // 2. Insert SignalLog if signal update is provided
-    if (signal) {
-      await SignalLog.create({
-        timestamp,
-        activeLane: signal.activeLane || 'None',
-        signalState: (signal.signalState || 'RED').toUpperCase(),
-        greenTime: signal.greenTime || 0,
-        remainingTime: signal.remainingTime || 0,
-      });
-    }
+    if (signalLog) await signalLog.save();
 
     res.status(200).json({
       message: 'System state updated successfully',

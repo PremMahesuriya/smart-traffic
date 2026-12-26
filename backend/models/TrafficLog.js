@@ -6,6 +6,9 @@ const trafficLogSchema = new mongoose.Schema(
       type: Number, // Stores elapsed time from video frame start or epoch
       required: true,
     },
+    runId: {
+      type: String, // One AI pipeline run; video timestamps restart at 0 in every run
+    },
     lane: {
       type: String, // 'A', 'B', 'C', 'D'
       required: true,
@@ -33,5 +36,7 @@ const trafficLogSchema = new mongoose.Schema(
 
 // Indexing for faster history queries and analytics aggregation
 trafficLogSchema.index({ lane: 1, timestamp: -1 });
+trafficLogSchema.index({ runId: 1, createdAt: -1 });
+trafficLogSchema.index({ createdAt: -1 });
 
 export default mongoose.model('TrafficLog', trafficLogSchema);

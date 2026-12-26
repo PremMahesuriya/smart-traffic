@@ -6,14 +6,18 @@ const signalLogSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    runId: {
+      type: String, // One AI pipeline run; video timestamps restart at 0 in every run
+    },
     activeLane: {
-      type: String, // 'A', 'B', 'C', 'D' or 'None'
+      type: String,
       required: true,
+      enum: ['A', 'B', 'C', 'D', 'None'],
     },
     signalState: {
       type: String, // 'GREEN', 'YELLOW', 'RED'
       required: true,
-      enum: ['GREEN', 'YELLOW', 'RED', 'none'],
+      enum: ['GREEN', 'YELLOW', 'RED'],
     },
     greenTime: {
       type: Number,
@@ -32,5 +36,7 @@ const signalLogSchema = new mongoose.Schema(
 );
 
 signalLogSchema.index({ activeLane: 1, timestamp: -1 });
+signalLogSchema.index({ runId: 1, createdAt: -1 });
+signalLogSchema.index({ createdAt: -1 });
 
 export default mongoose.model('SignalLog', signalLogSchema);

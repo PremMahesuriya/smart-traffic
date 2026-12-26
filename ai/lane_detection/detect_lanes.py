@@ -27,7 +27,7 @@ from vehicle_detection.config import (
     OUTPUT_DIR
 )
 from vehicle_detection.detector import VehicleDetector
-from vehicle_detection.tracker import VehicleTracker
+from vehicle_detection.tracker import MOCK_MODES, VehicleTracker
 from lane_detection.config import LANE_COLORS
 from lane_detection.lane_detector import LaneDetector
 from lane_detection.lane_manager import LaneManager
@@ -160,7 +160,8 @@ def run_lane_pipeline(
     model_path: str = DEFAULT_MODEL,
     show: bool = False,
     save: bool = False,
-    export_csv: bool = False
+    export_csv: bool = False,
+    mock: str | None = None
 ):
     """Run the integrated tracking + lane counting pipeline."""
     logger.info("Initializing integrated Lane Counting pipeline...")
@@ -176,8 +177,8 @@ def run_lane_pipeline(
     try:
         detector = VehicleDetector(model_path)
         tracker = VehicleTracker(detector, TRACKER_TYPE)
-        # Check and enable mock tracking if synthetic test video is loaded
-        tracker.detect_mock_mode(video_path)
+        # Simulated tracks, only when requested with --mock
+        tracker.set_mock_mode(mock)
     except Exception as e:
         logger.critical(f"Detector/Tracker initialization failed: {e}")
         return None
@@ -325,6 +326,8 @@ def main():
     parser.add_argument("--show", action="store_true", help="Display live preview screen")
     parser.add_argument("--save", action="store_true", help="Save annotated output video")
     parser.add_argument("--export-csv", action="store_true", help="Export lane logs to CSV")
+    parser.add_argument("--mock", choices=MOCK_MODES, default=None,
+                        help="Simulate vehicle tracks (synthetic test videos only)")
     args = parser.parse_args()
 
     run_lane_pipeline(
@@ -332,7 +335,8 @@ def main():
         model_path=args.model,
         show=args.show,
         save=args.save,
-        export_csv=args.export_csv
+        export_csv=args.export_csv,
+        mock=args.mock
     )
 
 

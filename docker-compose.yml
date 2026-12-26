@@ -1,12 +1,9 @@
-version: '3.8'
-
 services:
   # 1. MongoDB Service
   mongodb:
     image: mongo:6.0
     container_name: smart_traffic_db
-    ports:
-      - "27017:27017"
+    # No published port: only the backend may reach the database
     volumes:
       - mongo_data:/data/db
     restart: unless-stopped
@@ -19,12 +16,18 @@ services:
     container_name: smart_traffic_backend
     ports:
       - "5000:5000"
+    env_file: ./backend/.env # JWT_SECRET and AI_API_KEY
     environment:
       - PORT=5000
       - MONGODB_URI=mongodb://mongodb:27017/smart_traffic
       - NODE_ENV=production
     depends_on:
       - mongodb
+    healthcheck: # Fails while MongoDB is not connected
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:5000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
     restart: unless-stopped
 
   # 3. React Frontend Service
@@ -32,11 +35,11 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:5000/api
     container_name: smart_traffic_frontend
     ports:
       - "80:80"
-    environment:
-      - VITE_API_URL=http://localhost:5000/api
     depends_on:
       - backend
     restart: unless-stopped
@@ -47,10 +50,12 @@ services:
       context: ./ai
       dockerfile: Dockerfile
     container_name: smart_traffic_ai
+    env_file: ./ai/.env # AI_API_KEY
     environment:
       - BACKEND_URL=http://backend:5000
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
