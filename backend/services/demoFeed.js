@@ -23,10 +23,11 @@ const aiIsSending = () =>
 const removeDemoLogs = (filter = {}) =>
   Promise.all([TrafficLog, SignalLog].map((Model) => Model.deleteMany({ runId: DEMO_RUN, ...filter })));
 
-const save = async (records) => {
-  await TrafficLog.insertMany(records.flatMap(({ traffic }) => traffic));
-  await SignalLog.insertMany(records.map(({ signal }) => signal));
-};
+const save = (records) =>
+  Promise.all([
+    TrafficLog.insertMany(records.flatMap(({ traffic }) => traffic)),
+    SignalLog.insertMany(records.map(({ signal }) => signal)),
+  ]);
 
 const advance = ({ junction, runId }, createdAt) => {
   for (let second = 0; second < STEP_SEC; second += 1) junction.tick();
@@ -54,7 +55,6 @@ const step = async () => {
 
 const start = async () => {
   if (await aiIsSending()) return;
-  await removeDemoLogs();
   const next = { junction: new DemoTraffic(), runId: `mock:demo-${Date.now()}` };
   const firstMoment = Date.now() - HISTORY_SEC * 1000;
   const history = [];
@@ -62,6 +62,10 @@ const start = async () => {
     history.push(advance(next, new Date(firstMoment + sec * 1000)));
   }
   await save(history);
+  // Clean up afterwards, so the first visitor does not wait for it
+  removeDemoLogs({ runId: { $regex: DEMO_RUN, $ne: next.runId } }).catch((err) =>
+    logger.error(`Old demo records were not removed: ${err.message}`)
+  );
   next.timer = setTimeout(step, STEP_SEC * 1000);
   feed = next;
 };
