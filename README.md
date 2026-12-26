@@ -14,7 +14,7 @@ Counts the vehicles waiting in each lane of a road from video, and gives the gre
 - **Adaptive signals:** green time depends on how full a lane is, and no waiting lane is held at red for more than two minutes.
 - **Live dashboard:** current queues and signals, a timeline of green phases, and charts for each lane.
 - **Clear data origin:** the dashboard marks simulated, demo and imported data, and says when readings are no longer live.
-- **Protected access:** operators log in, and the AI pipeline uses its own API key.
+- **Protected access:** operators register and log in, and the AI pipeline uses its own API key.
 
 | Signals | Analytics |
 |---|---|
@@ -159,14 +159,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 Put the first in `backend/.env` as `JWT_SECRET`. Put the second in both `backend/.env` and `ai/.env` as `AI_API_KEY`. The backend does not start without them.
 
-**3. Create your login**
-
-```bash
-cd backend
-npm run create-user
-```
-
-**4. Start the backend and the dashboard**, each in its own terminal
+**3. Start the backend and the dashboard**, each in its own terminal
 
 ```bash
 cd backend
@@ -178,9 +171,9 @@ cd frontend
 npm run dev
 ```
 
-Open <http://localhost:5173> and log in.
+Open <http://localhost:5173>, choose **Open dashboard** and create an operator account.
 
-**5. Send traffic data**
+**4. Send traffic data**
 
 ```bash
 cd ai
@@ -225,13 +218,7 @@ Create `backend/.env` and `ai/.env` as in step 2 above, then start all parts tog
 docker compose up --build
 ```
 
-Create a login once, in a second terminal:
-
-```bash
-docker compose exec backend npm run create-user
-```
-
-The dashboard is at <http://localhost> and the API at <http://localhost:5000>. The AI container plays a generated video with simulated vehicles.
+The dashboard is at <http://localhost>, where you can create an operator account, and the API at <http://localhost:5000>. The AI container plays a generated video with simulated vehicles.
 
 ## Deployment
 
@@ -250,7 +237,7 @@ The dashboard runs on Vercel, the API on Render and the database on MongoDB Atla
 | Render | `DEMO_FEED` | `true` shows simulated traffic while the AI pipeline is not sending |
 | `ai/.env` | `BACKEND_URL`, `AI_API_KEY` | `https://<your-api>.onrender.com` and the same key as on Render |
 
-Create a login by running `npm run create-user` on your computer with `MONGODB_URI` set to the Atlas connection string.
+Anyone who can open the dashboard can register as an operator. To create an admin, run `npm run create-user` on your computer with `MONGODB_URI` set to the Atlas connection string.
 
 A free Render service sleeps after 15 minutes without requests and needs about a minute to start. To keep it awake, let an uptime monitor request `/api/health` every 10 minutes, or use a paid instance.
 
@@ -260,6 +247,7 @@ A free Render service sleeps after 15 minutes without requests and needs about a
 |---|---|---|
 | `GET /api/health` | State of the API and the database; `503` if the database is disconnected | Public |
 | `POST /api/auth/login` | Takes `email` and `password`, returns a token valid for 8 hours | Public |
+| `POST /api/auth/register` | Takes `name`, `email` and `password`, creates an operator and returns a token | Public |
 | `GET /api/traffic/current` | Latest vehicle count and density of each lane | Login |
 | `GET /api/traffic/history` | Traffic records of the latest run, newest first | Login |
 | `GET /api/traffic/analytics` | Busiest lane, quietest lane and averages over all runs | Login |

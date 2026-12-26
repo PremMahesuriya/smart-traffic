@@ -12,7 +12,7 @@ frontend/src/
 ├── App.jsx               # Route map
 ├── pages/
 │     ├── Portal.jsx      # Public start page (/)
-│     ├── Login.jsx       # Operator login (/login)
+│     ├── Login.jsx       # Operator login and registration (/login, /register)
 │     ├── Junction.jsx    # Live road view, signals and counts (/dashboard)
 │     ├── Signals.jsx     # Timeline and list of green phases (/signals)
 │     ├── Analytics.jsx   # Charts of the latest run (/analytics)

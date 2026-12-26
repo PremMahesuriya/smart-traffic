@@ -612,9 +612,12 @@ tfoot td {
   font: inherit;
 }
 
-.login > .hint {
+.login label .hint {
+  font-weight: 400;
+}
+
+.login .switch {
   margin-top: 24px;
-  font-size: 14px;
 }
 
 .login > .button {

@@ -43,6 +43,12 @@ export const apiService = {
     return response.data.user;
   },
 
+  register: async (name, email, password) => {
+    const response = await apiClient.post('/auth/register', { name, email, password });
+    saveSession(response.data);
+    return response.data.user;
+  },
+
   // 1. Health check
   healthCheck: async () => {
     // 503 is a valid answer: the backend runs but has no database

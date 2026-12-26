@@ -16,7 +16,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Portal />} />
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={<Login key="login" />} />
+      <Route path="/register" element={<Login key="register" registering />} />
 
       <Route element={<RequireLogin><Layout /></RequireLogin>}>
         <Route path="/dashboard" element={<Junction />} />

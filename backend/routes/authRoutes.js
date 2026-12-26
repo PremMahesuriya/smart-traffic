@@ -1,6 +1,6 @@
 import express from 'express';
 import rateLimit from 'express-rate-limit';
-import { login } from '../controllers/authController.js';
+import { login, register } from '../controllers/authController.js';
 
 const router = express.Router();
 
@@ -12,6 +12,14 @@ const loginLimiter = rateLimit({
   message: { error: 'Too many login attempts. Try again in 15 minutes.' },
 });
 
+// High enough for a class that shares one internet connection
+const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  message: { error: 'Too many new accounts from this connection. Try again in an hour.' },
+});
+
 router.post('/login', loginLimiter, login);
+router.post('/register', registerLimiter, register);
 
 export default router;

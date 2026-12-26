@@ -5,7 +5,9 @@ import useSlow from '../hooks/useSlow';
 import apiService from '../services/api';
 import { describeError } from '../utils/errors';
 
-export default function Login() {
+// Also the registration page, which only asks for a name in addition
+export default function Login({ registering = false }) {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(null);
@@ -24,7 +26,8 @@ export default function Login() {
     setError(null);
     setSubmitting(true);
     try {
-      await apiService.login(email, password);
+      if (registering) await apiService.register(name, email, password);
+      else await apiService.login(email, password);
       navigate(location.state?.from || '/dashboard', { replace: true });
     } catch (err) {
       setError(describeError(err));
@@ -32,20 +35,34 @@ export default function Login() {
     }
   };
 
+  const action = registering ? 'Create account' : 'Log in';
+  const busy = registering ? 'Creating account…' : 'Logging in…';
+
   return (
     <main className="login">
       <Link to="/" className="brand">Smart Traffic</Link>
       <form onSubmit={submit}>
-        <h1>Log in</h1>
+        <h1>{action}</h1>
+        {registering && (
+          <>
+            <label htmlFor="name">Name</label>
+            <input id="name" autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+          </>
+        )}
         <label htmlFor="email">Email</label>
-        <input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
-        <label htmlFor="password">Password</label>
-        <input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus={!registering} />
+        <label htmlFor="password">Password{registering && <span className="hint"> (at least 8 characters)</span>}</label>
+        <input id="password" type="password" autoComplete={registering ? 'new-password' : 'current-password'} minLength={registering ? 8 : undefined} value={password} onChange={(e) => setPassword(e.target.value)} required />
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button type="submit" className="button" disabled={submitting}>{submitting ? 'Logging in…' : 'Log in'}</button>
+        <button type="submit" className="button" disabled={submitting}>{submitting ? busy : action}</button>
         {slow && <p className="form-note" role="status">{STARTING}</p>}
       </form>
-      <p className="hint">Accounts are created on the server with “npm run create-user”.</p>
+      <p className="switch">
+        {registering ? 'Already have an account? ' : 'New here? '}
+        <Link to={registering ? '/login' : '/register'} state={location.state}>
+          {registering ? 'Log in' : 'Create an operator account'}
+        </Link>
+      </p>
     </main>
   );
 }

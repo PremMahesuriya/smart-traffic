@@ -50,7 +50,7 @@ backend/
 
 ## 3. REST API Endpoints
 
-Traffic and signal endpoints need an `Authorization: Bearer <token>` header. Get a token from `POST /api/auth/login` with `email` and `password`; create accounts with `npm run create-user`. The AI pipeline's `POST /api/internal/updateTraffic` needs an `X-API-Key` header matching `AI_API_KEY`.
+Traffic and signal endpoints need an `Authorization: Bearer <token>` header. Get a token from `POST /api/auth/login` with `email` and `password`; `POST /api/auth/register` creates an operator account, and `npm run create-user` can also create admins. The AI pipeline's `POST /api/internal/updateTraffic` needs an `X-API-Key` header matching `AI_API_KEY`.
 
 ### Traffic API Paths
 - `GET /api/traffic/current`: Returns counts and densities for all lanes in the latest frame.
