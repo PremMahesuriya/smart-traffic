@@ -9,7 +9,7 @@ const STEP_SEC = 2;
 const HISTORY_SEC = 300; // Created at the start, so the charts are not empty
 const KEEP_MS = 15 * 60 * 1000;
 const VIEWER_GONE_MS = 30 * 1000;
-const AI_QUIET_MS = 10 * 60 * 1000; // Results of a real run stay visible this long
+const AI_QUIET_MS = 60 * 1000; // The feed returns this long after the last update from the AI pipeline
 const DEMO_RUN = /^mock:demo-/;
 const AI_RUN = /^(live:|mock:(?!demo-))/;
 
