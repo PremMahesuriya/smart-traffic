@@ -676,6 +676,11 @@ tfoot td {
   margin-top: 32px;
 }
 
+.hero-text .hero-note {
+  margin-top: 20px;
+  font-size: 16px;
+}
+
 .status {
   display: flex;
   align-items: center;

@@ -108,7 +108,7 @@ export const importCSVData = async () => {
             lane,
             vehicleCount: count,
             density: classifyDensity(count),
-            processingTime: 60.0, // Benchmark average from Phase 4
+            processingTime: 60.0, // Placeholder, because the CSV file does not contain it
           });
         });
       });

@@ -1,4 +1,7 @@
-"""Accident detection — Phase 7."""
+"""Accident detection — Phase 7.
+
+Early code: not connected to main.py, so this is not a working feature yet.
+"""
 
 from collections import deque
 

@@ -1,4 +1,7 @@
-"""Traffic prediction — Phase 8."""
+"""Traffic prediction — Phase 8.
+
+Early code: not connected to main.py, so this is not a working feature yet.
+"""
 
 import argparse
 import sys

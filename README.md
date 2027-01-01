@@ -6,7 +6,12 @@ Counts the vehicles waiting in each lane of a road from video, and gives the gre
 
 <sub>Screenshots show the included demo data.</sub>
 
-**Contents:** [Features](#features) · [Architecture](#architecture) · [Signal control](#signal-control) · [Getting started](#getting-started) · [Docker](#docker) · [Deployment](#deployment) · [API](#api) · [Project structure](#project-structure) · [Limitations](#limitations)
+**Live demo:** <https://smart-traffic-hazel.vercel.app> (create an operator account to open the dashboard)
+
+> [!NOTE]
+> The live demo shows **simulated traffic** unless the AI pipeline is running and sending data. The dashboard then says "Simulated vehicles". Real detection needs a video or camera and runs on a separate computer.
+
+**Contents:** [Features](#features) · [Architecture](#architecture) · [Signal control](#signal-control) · [Measured results](#measured-results) · [Getting started](#getting-started) · [Docker](#docker) · [Deployment](#deployment) · [API](#api) · [Project structure](#project-structure) · [Limitations](#limitations)
 
 ## Features
 
@@ -92,7 +97,7 @@ If the backend is slow or offline, the pipeline keeps processing video. Up to 20
 |---|---|
 | `trafficlogs` | Vehicle count and density of one lane at one moment |
 | `signallogs` | Active lane, colour, green time and remaining time at one moment |
-| `users` | Name, email, role and hashed password of an operator |
+| `users` | Name, email, hashed password and role (stored, not checked yet) |
 
 Traffic and signal records carry a `runId`. Video time restarts at zero for every video, so the `runId` keeps separate runs apart.
 
@@ -130,6 +135,34 @@ The number of vehicles sets the length of the green phase:
 | More than 20 | Very high | 60 s |
 
 A green phase is shortened, to no less than 15 seconds, when another lane would otherwise wait at red for more than 120 seconds. If that is not enough, the lane that has waited longest goes next. All values are in [`ai/signal_control/config.py`](ai/signal_control/config.py).
+
+## Measured results
+
+Both measurements can be repeated with the scripts in `ai/`.
+
+### Waiting time
+
+[`compare_fixed.py`](ai/signal_control/compare_fixed.py) sends the same simulated vehicles to this project's signal controller and to fixed signals that give every lane 30 seconds of green. Each row is the average of 20 simulated hours.
+
+| Traffic, equal in all lanes | Adaptive | Fixed 30 s | Change | Best fixed time | Change |
+|---|---|---|---|---|---|
+| 600 vehicles per hour | 23.7 s | 45.6 s | −48% | 29.0 s (15 s green) | −18% |
+| 1000 vehicles per hour | 34.5 s | 49.9 s | −31% | 40.7 s (20 s green) | −15% |
+| 1300 vehicles per hour | 57.0 s | 64.8 s | −12% | 64.8 s (30 s green) | −12% |
+
+This is a simulation that assumes every vehicle is counted correctly, not a measurement on a road. The script also tests uneven traffic. The gains there are larger, but the fixed signals are not adjusted to the busier lanes, so that comparison is less fair.
+
+### Speed
+
+[`measure_fps.py`](ai/measure_fps.py) runs the whole pipeline with YOLOv8n. On a laptop CPU (Intel Core i5-12450H, no GPU) it processed **20.3 frames per second** on average, between 18.5 and 22.3 in three runs. The clip has 150 frames at 640x360 and is made from a street photo, so results on real traffic video can differ.
+
+```bash
+cd ai
+python signal_control/compare_fixed.py
+python measure_fps.py --video path/to/traffic.mp4
+```
+
+Counting accuracy has not been measured yet, because that needs real traffic video with vehicles counted by hand.
 
 ## Getting started
 
@@ -237,7 +270,7 @@ The dashboard runs on Vercel, the API on Render and the database on MongoDB Atla
 | Render | `DEMO_FEED` | `true` shows simulated traffic while the AI pipeline is not sending |
 | `ai/.env` | `BACKEND_URL`, `AI_API_KEY` | `https://<your-api>.onrender.com` and the same key as on Render |
 
-Anyone who can open the dashboard can register as an operator. To create an admin, run `npm run create-user` on your computer with `MONGODB_URI` set to the Atlas connection string.
+Anyone who can open the dashboard can register as an operator.
 
 A free Render service sleeps after 15 minutes without requests and needs about a minute to start. To keep it awake, let an uptime monitor request `/api/health` every 10 minutes, or use a paid instance.
 
@@ -264,6 +297,7 @@ A free Render service sleeps after 15 minutes without requests and needs about a
 ```text
 ├── ai/
 │   ├── main.py               Runs the whole pipeline
+│   ├── measure_fps.py        Measures the speed of the pipeline
 │   ├── vehicle_detection/    YOLOv8 detection and ByteTrack tracking
 │   ├── lane_detection/       Assigns vehicles to lanes
 │   ├── signal_control/       Chooses the green lane and its time
@@ -289,7 +323,8 @@ More detail: [backend](backend/README.md) · [frontend](frontend/README.md) · [
 
 - The signals are calculated and displayed only. The system does not control real traffic lights.
 - Lanes are fixed areas of the picture, so the camera must look along four roughly parallel lanes.
-- Accident detection and traffic prediction exist as early code in `ai/`, but are not connected to the pipeline.
+- Accident detection, traffic prediction and priority for emergency vehicles are not working features. Early code for them is in `ai/`, but nothing uses it.
+- Every account has the same access. An `admin` role can be stored, but no part of the API checks it.
 
 ## Contributing and licence
 

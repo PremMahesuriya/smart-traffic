@@ -1,4 +1,7 @@
-"""Emergency vehicle detection — Phase 6."""
+"""Emergency vehicle detection — Phase 6.
+
+Early code: not connected to main.py, so this is not a working feature yet.
+"""
 
 EMERGENCY_CLASSES = {"ambulance", "fire_truck", "police"}
 EMERGENCY_KEYWORDS = ["ambulance", "fire", "police", "emergency"]

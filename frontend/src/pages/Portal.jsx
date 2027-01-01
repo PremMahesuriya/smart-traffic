@@ -41,6 +41,7 @@ export default function Portal() {
               <Link to="/dashboard" className="button">Open dashboard</Link>
               <a href="https://github.com/PremMahesuriya/smart-traffic#readme">Documentation</a>
             </div>
+            <p className="hint hero-note">Without a connected camera, the dashboard may show simulated traffic. It is always labelled.</p>
             <p className={`status ${tone}`} role="status">{text}</p>
           </div>
           <div className="hero-road">

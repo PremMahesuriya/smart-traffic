@@ -63,7 +63,7 @@ Bike: 21
 | A | 50 | 60 sec |
 | B | 8 | 15 sec |
 
-### 3.5 Emergency Priority (Phase 6)
+### 3.5 Emergency Priority (Phase 6, not implemented)
 
 | ID | Requirement | Priority |
 |----|-------------|----------|
@@ -71,7 +71,7 @@ Bike: 21
 | FR-6.2 | Immediate green for emergency lane | Must |
 | FR-6.3 | Restore previous timer after passage | Must |
 
-### 3.6 Accident Detection (Phase 7)
+### 3.6 Accident Detection (Phase 7, not implemented)
 
 | ID | Requirement | Priority |
 |----|-------------|----------|
@@ -79,7 +79,7 @@ Bike: 21
 | FR-7.2 | Detect vehicle blocking road | Should |
 | FR-7.3 | Send alert to dashboard & notifications | Must |
 
-### 3.7 Traffic Prediction (Phase 8)
+### 3.7 Traffic Prediction (Phase 8, not implemented)
 
 | ID | Requirement | Priority |
 |----|-------------|----------|
@@ -94,7 +94,7 @@ Bike: 21
 | NFR-2 | API response time < 200 ms |
 | NFR-3 | Dashboard updates every 5 seconds |
 | NFR-4 | 99% uptime for backend services |
-| NFR-5 | Role-based access (admin, operator) |
+| NFR-5 | Role-based access (admin, operator); not implemented, only login is required |
 
 ## 5. System Architecture
 
